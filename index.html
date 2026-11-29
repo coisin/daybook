@@ -796,7 +796,7 @@ function renderStep(){
   }else if(s.id==="plan"){
     const pl=d.plan||{};
     body.innerHTML=`<div class="sv-q">Plan tomorrow</div><div class="sv-sub">What’s the one thing that has to happen tomorrow? Tomorrow night I’ll ask if it did.</div><textarea class="svtext" id="svone" rows="2" style="min-height:64px" placeholder="Finish the design doc draft">${esc(pl.one||"")}</textarea>
-    <div class="svsmall" id="svsmall">${(pl.small||[]).map(smallInput).join("")}</div><button class="addsmall" data-addsmall="1">+ Smaller things</button>
+    <div class="svsmall" id="svsmall">${(pl.small||[]).map(smallInput).join("")}</div><button class="addsmall" data-addsmall="1">+ Smaller things</button>${(()=>{const n=unfinishedSmalls(sv.date).filter(t=>!(pl.small||[]).includes(t)).length;return n?`<button class="addsmall" data-carry="1" style="margin-left:14px">Carry over ${n} unfinished</button>`:""})()}
     <div class="timerow"><label for="svpwake">Wake up at</label><input type="time" id="svpwake" value="${pl.wake||d.wake||"07:30"}"></div>
     <div class="timerow"><label for="svpbed">In bed by</label><input type="time" id="svpbed" value="${pl.bed||d.bed||"23:30"}"></div>`;
     next.textContent="Save plan";
@@ -833,7 +833,9 @@ document.getElementById("svSkip").onclick=()=>go(1);
 document.getElementById("svBack").onclick=()=>go(-1);
 document.getElementById("svClose").onclick=closeSurvey;
 document.addEventListener("keydown",e=>{if(sv.on&&e.key==="Escape")closeSurvey()});
-function addSmallInput(after){const box=document.getElementById("svsmall");if(!box)return;const t=document.createElement("template");t.innerHTML=smallInput("");const row=t.content.firstChild;if(after)after.closest(".smrow").after(row);else box.appendChild(row);row.querySelector("input").focus()}
+function addSmallInput(after,val,noFocus){const box=document.getElementById("svsmall");if(!box)return;const t=document.createElement("template");t.innerHTML=smallInput(val||"");const row=t.content.firstChild;if(after)after.closest(".smrow").after(row);else box.appendChild(row);if(!noFocus)row.querySelector("input").focus()}
+// Smaller things planned for this date that weren't ticked off.
+function unfinishedSmalls(date){const dn=(data()[date]||{}).smallDone||[];return smallsFor(date).filter((t,i)=>!dn[i])}
 // Enter in a smaller-thing field starts the next one; Backspace in an empty one removes it.
 document.getElementById("svBody").addEventListener("keydown",e=>{
   const inp=e.target.closest&&e.target.closest("#svsmall input");if(!inp)return;
@@ -844,6 +846,7 @@ document.getElementById("svBody").addEventListener("click",e=>{
   const s=sv.steps[sv.i];const b=e.target.closest("button");if(!b)return;
   if(b.dataset.addsmall){addSmallInput();return}
   if(b.dataset.delsmall){b.closest(".smrow").remove();return}
+  if(b.dataset.carry){const have=[...document.querySelectorAll("#svsmall input")].map(i=>i.value.trim());unfinishedSmalls(sv.date).filter(t=>!have.includes(t)).forEach(t=>addSmallInput(null,t,true));b.remove();return}
   if(b.dataset.small!=null){const i=Number(b.dataset.small);edit(x=>{const a=(x.smallDone||[]).slice();a[i]=!a[i];x.smallDone=a},sv.date);renderStep();return}
   const adv=()=>setTimeout(()=>{if(sv.on&&sv.steps[sv.i]===s)go(1)},220);
   if(b.dataset.ck){const k=b.dataset.ck,v=Number(b.dataset.cv);edit(x=>{x[k]=x[k]===v?null:v},sv.date);renderStep();return}
